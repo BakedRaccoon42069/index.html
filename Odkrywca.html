@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odkrywca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --turquoise: #2ec7e6;
+      --bg: #ffffff;
+      --wheelSize: min(70vw, 420px);
+      --orange: #ff6a2a;
+      --dark: #111111;
+      --line: #f0f0f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family:'Bricolage Grotesque', Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 720px;
+      padding: 48px 24px 36px;
+      text-align: center;
+    }
+
+    h1 {
+      color: var(--turquoise);
+      font-size: clamp(30px, 5vw, 48px);
+      letter-spacing: 1px;
+      margin-bottom: 46px;
+      font-weight: 800;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: var(--wheelSize);
+      height: var(--wheelSize);
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+
+    .pointer {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-top: 30px solid #111;
+  z-index: 5;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+}
+
+    .wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background:
+        linear-gradient(90deg, #ffffff 0 50%, #d9d9d9 50% 100%);
+      border: 10px solid #111;
+      position: relative;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.12);
+      transform: rotate(0deg);
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 1);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .wheel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        linear-gradient(90deg,
+          transparent 0 49.7%,
+          #111 49.7% 50.3%,
+          transparent 50.3% 100%);
+      pointer-events: none;
+    }
+
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: clamp(72px, 15vw, 130px);
+      font-weight: 900;
+      color: #111;
+      line-height: 1;
+      z-index: 2;
+    }
+
+    .label-left {
+      left: 18%;
+    }
+
+    .label-right {
+      right: 18%;
+    }
+
+    .center-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #111;
+      z-index: 3;
+    }
+
+    .hint {
+      margin-top: 28px;
+      font-size: 18px;
+      color: #666;
+    }
+
+    .back {
+      display: inline-block;
+      margin-top: 28px;
+      color: #444;
+      text-decoration: none;
+      font-size: 16px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .back:hover {
+      border-bottom-color: #444;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      width: min(92vw, 360px);
+      background: #fff;
+      border-radius: 18px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.25);
+      text-align: center;
+      animation: pop 0.22s ease-out;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-content h2 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .modal-content p {
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 18px;
+    }
+
+    .close {
+      border: none;
+      background: var(--orange);
+      color: #111;
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 480px) {
+      .page {
+        padding-top: 34px;
+      }
+
+      h1 {
+        margin-bottom: 34px;
+      }
+
+      .hint {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>ODKRYWCA</h1>
+
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+
+      <div class="wheel" id="wheel">
+        <div class="wheel-label label-left">L</div>
+        <div class="wheel-label label-right">P</div>
+        <div class="center-dot"></div>
+      </div>
+    </div>
+
+    <div class="hint">Kliknij w koło, aby wylosować wynik.</div>
+
+    <a class="back" href="index.html">← Wróć do strony głównej</a>
+  </main>
+
+  <div class="modal" id="resultModal">
+    <div class="modal-content">
+      <h2>Wynik losowania</h2>
+      <p id="resultText">L - Lewo</p>
+      <button class="close" id="closeModal">OK</button>
+    </div>
+  </div>
+
+<script>
+  const wheel = document.getElementById('wheel');
+  const modal = document.getElementById('resultModal');
+  const resultText = document.getElementById('resultText');
+  const closeModal = document.getElementById('closeModal');
+
+  let spinning = false;
+  let rotation = 0;
+
+  function randomBetween(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  wheel.addEventListener('click', () => {
+    if (spinning) return;
+
+    spinning = true;
+    modal.classList.remove('open');
+
+    // losowy końcowy kąt
+    const fullSpins = 5 + Math.floor(Math.random() * 4);
+    const finalAngle = randomBetween(0, 360);
+
+    rotation += fullSpins * 360 + finalAngle;
+
+    wheel.style.transform = `rotate(${rotation}deg)`;
+
+    setTimeout(() => {
+
+      // normalizacja kąta 0-360
+      const normalized =
+        ((rotation % 360) + 360) % 360;
+
+      // sprawdzanie wyniku
+      // prawa połowa = 0-180
+      // lewa połowa = 180-360
+
+      const isLeft =
+  normalized >= 0 && normalized < 180;
+
+resultText.textContent =
+  isLeft ? 'L - Lewo' : 'P - Prawo';
+
+      modal.classList.add('open');
+      spinning = false;
+
+    }, 4000);
+  });
+
+  closeModal.addEventListener('click', () => {
+    modal.classList.remove('open');
+  });
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.classList.remove('open');
+    }
+  });
+</script>
+
+  <style>
+    .menu {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+    }
+
+    .menu a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 140px;
+      min-height: 128px;
+      background: var(--line);
+      color: var(--dark);
+      font-size: 28px;
+      font-weight: 700;
+      border-radius: 18px;
+      text-decoration: none;
+    }
+  </style>
+</body>
+</html>

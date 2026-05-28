@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trzy tryby wędrowca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family:'Bricolage Grotesque', Helvetica, sans-serif;
+      background: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      color: #111;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 600px;
+      padding: 70px 28px 40px;
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-align: center;
+      margin-bottom: 70px;
+      line-height: 1.1;
+    }
+
+    .title .highlight {
+      color: #2ec7e6;
+    }
+
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .menu a {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: min(100%, 410px);
+      min-height: 124px;
+      background: #ff6a2a;
+      color: #111;
+      text-decoration: none;
+      font-size: 30px;
+      font-weight: 700;
+      text-align: center;
+      border: none;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .menu a:hover {
+      transform: scale(1.02);
+      filter: brightness(0.98);
+    }
+
+    .menu a:active {
+      transform: scale(0.99);
+    }
+
+    .small {
+      font-size: 24px;
+      line-height: 1.05;
+    }
+
+    @media (max-width: 480px) {
+      .page {
+        padding: 62px 22px 30px;
+      }
+
+      .title {
+        font-size: 24px;
+        margin-bottom: 56px;
+      }
+
+      .menu {
+        gap: 42px;
+      }
+
+      .menu a {
+        min-height: 112px;
+        font-size: 26px;
+      }
+
+      .small {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1 class="title">
+      <span class="highlight">TRZY</span> TRYBY WĘDROWCA
+    </h1>
+
+    <nav class="menu">
+      <a href="Odkrywca.html">Odkrywca</a>
+
+      <a href="wedrowiec-z-pamiecia.html" class="btn">
+        Wędrowiec z Pamięcią
+      </a>
+
+      <a href="Puls.html">Puls</a>
+    </nav>
+  </main>
+</body>
+</html>

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  background:#ffffff;
+  font-family: 'Bricolage Grotesque', Helvetica, sans-serif;
+  overflow:hidden;
+}
+
+.page{
+  width:100%;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+h1{
+  margin-top:30px;
+  color:#2ec7e6;
+  font-size:42px;
+  font-weight:900;
+}
+
+.board{
+  position:relative;
+  width:min(92vw,540px);
+  height:min(96vw,980px);
+  margin-top:36px;
+  border:8px solid #111;
+  border-radius:24px;
+  background:#fff;
+  overflow:hidden;
+}
+
+#trailCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+  pointer-events:none;
+}
+
+.goal{
+  position:absolute;
+  width:58px;
+  height:58px;
+  border-radius:50%;
+  background:#000;
+  left:50%;
+  top:5%;
+  transform:translate(-50%, 0);
+  box-shadow:0 8px 20px rgba(0,0,0,0.15);
+  z-index:1;
+}
+
+.ball{
+  position:absolute;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), rgba(255,255,255,0) 35%),
+    #ff6a2a;
+  left:50%;
+  top:88%;
+  transform:translate(-50%,-50%);
+  box-shadow:0 8px 20px rgba(0,0,0,0.2);
+  z-index:3;
+  overflow:hidden;
+}
+
+.ball::before{
+  content:"";
+  position:absolute;
+  inset:7px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.18);
+}
+
+.ball::after{
+  content:"";
+  position:absolute;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.65);
+  left:8px;
+  top:8px;
+}
+
+.obstacle{
+  position:absolute;
+  background:#39c7e6;
+  border-radius:2px;
+  height:10px;
+  z-index:2;
+}
+
+.info{
+  margin-top:24px;
+  font-size:18px;
+  color:#555;
+  text-align:center;
+  padding:0 20px;
+}
+
+.button{
+  margin-top:28px;
+  padding:14px 22px;
+  border:none;
+  border-radius:12px;
+  background:#111;
+  color:white;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.back{
+  margin-top:26px;
+  color:#444;
+  text-decoration:none;
+}
+
+.winText{
+  margin-top:16px;
+  font-size:26px;
+  font-weight:900;
+  color:#111;
+  display:none;
+}
+
+.ball.absorb{
+  animation:ballAbsorb 0.7s ease-in-out forwards;
+}
+
+.goal.absorb{
+  animation:goalPulse 0.7s ease-in-out forwards;
+}
+
+@keyframes ballAbsorb{
+  0%{ transform:translate(-50%,-50%) scale(1); opacity:1; }
+  100%{ transform:translate(-50%,-50%) scale(0); opacity:0; }
+}
+
+@keyframes goalPulse{
+  0%{ transform:translate(-50%,0) scale(1); }
+  50%{ transform:translate(-50%,0) scale(1.12); }
+  100%{ transform:translate(-50%,0) scale(1); }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <h1>PULS</h1>
+
+  <div class="board" id="board">
+    <canvas id="trailCanvas"></canvas>
+    <div class="goal" id="goal"></div>
+    <div class="ball" id="ball"></div>
+
+    <div class="obstacle obstacle1"></div>
+    <div class="obstacle obstacle2"></div>
+    <div class="obstacle obstacle3"></div>
+    <div class="obstacle obstacle4"></div>
+    <div class="obstacle obstacle5"></div>
+    <div class="obstacle obstacle6"></div>
+  </div>
+
+  <div class="info">
+    Przechyl telefon aby poruszać kulą.
+  </div>
+
+  <button class="button" id="startButton">Włącz żyroskop</button>
+  <div class="winText" id="winText">Wygrana!</div>
+  <a class="back" href="index.html">← Wróć do strony głównej</a>
+</div>
+
+<script>
+const canvas = document.getElementById('trailCanvas');
+const ctx = canvas.getContext('2d');
+const ball = document.getElementById('ball');
+const board = document.getElementById('board');
+const startButton = document.getElementById('startButton');
+const winText = document.getElementById('winText');
+const goal = document.getElementById('goal');
+const obstacles = Array.from(document.querySelectorAll('.obstacle'));
+
+let r = 17;
+let x = 0;
+let y = 0;
+let vx = 0;
+let vy = 0;
+let gamma = 0;
+let beta = 0;
+let running = false;
+let won = false;
+
+const trail = [];
+const trailMax = 180;
+
+const layouts = [
+  [
+    { el: '.obstacle1', left: '28%', top: '18%', width: '44%' },
+    { el: '.obstacle2', left: '0', top: '33%', width: '22%' },
+    { el: '.obstacle3', right: '0', top: '33%', width: '22%' },
+    { el: '.obstacle4', left: '30%', top: '48%', width: '40%' },
+    { el: '.obstacle5', left: '0', top: '63%', width: '22%' },
+    { el: '.obstacle6', right: '0', top: '63%', width: '22%' }
+  ],
+  [
+    { el: '.obstacle1', left: '20%', top: '16%', width: '60%' },
+    { el: '.obstacle2', left: '0', top: '30%', width: '18%' },
+    { el: '.obstacle3', right: '0', top: '30%', width: '18%' },
+    { el: '.obstacle4', left: '26%', top: '45%', width: '48%' },
+    { el: '.obstacle5', left: '0', top: '60%', width: '18%' },
+    { el: '.obstacle6', right: '0', top: '60%', width: '18%' }
+  ],
+  [
+    { el: '.obstacle1', left: '24%', top: '14%', width: '52%' },
+    { el: '.obstacle2', left: '0', top: '28%', width: '20%' },
+    { el: '.obstacle3', right: '0', top: '28%', width: '20%' },
+    { el: '.obstacle4', left: '18%', top: '42%', width: '64%' },
+    { el: '.obstacle5', left: '0', top: '56%', width: '20%' },
+    { el: '.obstacle6', right: '0', top: '56%', width: '20%' }
+  ],
+  [
+    { el: '.obstacle1', left: '30%', top: '22%', width: '40%' },
+    { el: '.obstacle2', left: '0', top: '38%', width: '24%' },
+    { el: '.obstacle3', right: '0', top: '38%', width: '24%' },
+    { el: '.obstacle4', left: '24%', top: '54%', width: '52%' },
+    { el: '.obstacle5', left: '0', top: '70%', width: '24%' },
+    { el: '.obstacle6', right: '0', top: '70%', width: '24%' }
+  ],
+  [
+    { el: '.obstacle1', left: '22%', top: '19%', width: '56%' },
+    { el: '.obstacle2', left: '0', top: '36%', width: '16%' },
+    { el: '.obstacle3', right: '0', top: '36%', width: '16%' },
+    { el: '.obstacle4', left: '28%', top: '52%', width: '44%' },
+    { el: '.obstacle5', left: '0', top: '68%', width: '16%' },
+    { el: '.obstacle6', right: '0', top: '68%', width: '16%' }
+  ]
+,
+[
+  { el: '.obstacle1', left: '10%', top: '18%', width: '80%' },
+  { el: '.obstacle2', left: '0', top: '34%', width: '30%' },
+  { el: '.obstacle3', right: '0', top: '34%', width: '30%' },
+  { el: '.obstacle4', left: '20%', top: '50%', width: '60%' },
+  { el: '.obstacle5', left: '0', top: '66%', width: '30%' },
+  { el: '.obstacle6', right: '0', top: '66%', width: '30%' }
+],
+
+[
+  { el: '.obstacle1', left: '34%', top: '14%', width: '32%' },
+  { el: '.obstacle2', left: '0', top: '26%', width: '42%' },
+  { el: '.obstacle3', right: '0', top: '40%', width: '42%' },
+  { el: '.obstacle4', left: '28%', top: '56%', width: '44%' },
+  { el: '.obstacle5', left: '0', top: '72%', width: '18%' },
+  { el: '.obstacle6', right: '0', top: '72%', width: '18%' }
+],
+
+[
+  { el: '.obstacle1', left: '18%', top: '12%', width: '64%' },
+  { el: '.obstacle2', left: '0', top: '24%', width: '18%' },
+  { el: '.obstacle3', right: '0', top: '24%', width: '18%' },
+  { el: '.obstacle4', left: '0', top: '46%', width: '70%' },
+  { el: '.obstacle5', right: '0', top: '62%', width: '70%' },
+  { el: '.obstacle6', left: '24%', top: '80%', width: '52%' }
+],
+
+[
+  { el: '.obstacle1', left: '24%', top: '18%', width: '52%' },
+  { el: '.obstacle2', left: '0', top: '30%', width: '60%' },
+  { el: '.obstacle3', right: '0', top: '46%', width: '60%' },
+  { el: '.obstacle4', left: '18%', top: '62%', width: '64%' },
+  { el: '.obstacle5', left: '0', top: '78%', width: '22%' },
+  { el: '.obstacle6', right: '0', top: '78%', width: '22%' }
+]
+
+];
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function circleRectCollision(cx, cy, r, rx, ry, rw, rh) {
+  const padding = 3;
+  rx += padding;
+  ry += padding;
+  rw -= padding * 2;
+  rh -= padding * 2;
+  const nearestX = clamp(cx, rx, rx + rw);
+  const nearestY = clamp(cy, ry, ry + rh);
+  const dx = cx - nearestX;
+  const dy = cy - nearestY;
+  return { hit: (dx * dx + dy * dy) < r * r, dx, dy };
+}
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = board.clientWidth * dpr;
+  canvas.height = board.clientHeight * dpr;
+  canvas.style.width = board.clientWidth + 'px';
+  canvas.style.height = board.clientHeight + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function resetBall() {
+  x = board.clientWidth / 2 - r;
+  y = board.clientHeight * 0.88 - r;
+  vx = 0;
+  vy = 0;
+  ball.style.left = x + 'px';
+  ball.style.top = y + 'px';
+}
+
+function pushTrail(px, py) {
+  trail.unshift({ x: px, y: py });
+  if (trail.length > trailMax) trail.pop();
+}
+
+function renderTrail() {
+  const w = board.clientWidth;
+  const h = board.clientHeight;
+  ctx.fillStyle = "rgba(255,255,255,0.015)";
+  ctx.fillRect(0,0,w,h);
+
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const p = trail[i];
+    const alpha = 0.02 + (i / trail.length) * 0.14;
+    const size = 6 + (i / trail.length) * 8;
+    ctx.beginPath();
+    ctx.arc(p.x + r, p.y + r, size, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,180,90,${alpha})`;
+    ctx.fill();
+  }
+}
+
+function placeLayout(index) {
+  const layout = layouts[index % layouts.length];
+  layout.forEach(item => {
+    const el = board.querySelector(item.el);
+    el.style.left = item.left || '';
+    el.style.right = item.right || '';
+    el.style.top = item.top;
+    el.style.width = item.width;
+  });
+}
+
+function randomizeSolvableLayout() {
+  const index = Math.floor(Math.random() * layouts.length);
+  placeLayout(index);
+}
+
+function absorbWin() {
+  if (won) return;
+  won = true;
+  running = false;
+  goal.classList.add('absorb');
+  ball.classList.add('absorb');
+  winText.style.display = 'block';
+}
+
+function update() {
+  if (running && !won) {
+    const boardRect = board.getBoundingClientRect();
+
+    vx += gamma * 0.018;
+    vy += beta * 0.018;
+
+    vx *= 0.945;
+    vy *= 0.945;
+
+    let nextX = x + vx;
+    let nextY = y + vy;
+
+    if (nextX < 0) {
+      nextX = 0;
+      vx *= -0.08;
+    }
+    if (nextY < 0) {
+      nextY = 0;
+      vy *= -0.08;
+    }
+    if (nextX > boardRect.width - r * 2) {
+      nextX = boardRect.width - r * 2;
+      vx *= -0.08;
+    }
+    if (nextY > boardRect.height - r * 2) {
+      nextY = boardRect.height - r * 2;
+      vy *= -0.08;
+    }
+
+    for (const obstacle of obstacles) {
+      const obRect = obstacle.getBoundingClientRect();
+      const boardNow = board.getBoundingClientRect();
+      const rx = obRect.left - boardNow.left;
+      const ry = obRect.top - boardNow.top;
+      const rw = obRect.width;
+      const rh = obRect.height;
+
+      const col = circleRectCollision(nextX + r, nextY + r, r, rx, ry, rw, rh);
+      if (col.hit) {
+        if (Math.abs(col.dx) > Math.abs(col.dy)) vx *= -0.05;
+        else vy *= -0.05;
+        nextX = x + vx;
+        nextY = y + vy;
+      }
+    }
+
+    x = nextX;
+    y = nextY;
+
+    ball.style.left = x + 'px';
+    ball.style.top = y + 'px';
+
+    pushTrail(x, y);
+    renderTrail();
+
+    const ballCx = x + r;
+    const ballCy = y + r;
+    const goalCx = goal.offsetLeft + goal.offsetWidth / 2;
+    const goalCy = goal.offsetTop + goal.offsetHeight / 2;
+    const dist = Math.hypot(ballCx - goalCx, ballCy - goalCy);
+
+    if (dist < 29) absorbWin();
+  }
+
+  requestAnimationFrame(update);
+}
+
+function handleOrientation(event) {
+  gamma = event.gamma || 0;
+  beta = event.beta || 0;
+}
+
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  resetBall();
+  renderTrail();
+});
+
+startButton.addEventListener('click', async () => {
+  if (
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission === 'function'
+  ) {
+    try {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission === 'granted') {
+        window.addEventListener('deviceorientation', handleOrientation);
+        startButton.style.display = 'none';
+        running = true;
+      }
+    } catch(err) {
+      alert('Brak dostępu do żyroskopu');
+    }
+  } else {
+    window.addEventListener('deviceorientation', handleOrientation);
+    startButton.style.display = 'none';
+    running = true;
+  }
+});
+
+resizeCanvas();
+resetBall();
+randomizeSolvableLayout();
+requestAnimationFrame(update);
+</script>
+
+</body>
+</html>

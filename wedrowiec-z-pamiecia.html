@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wędrowiec z Pamięcią</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --turquoise: #2ec7e6;
+      --bg: #ffffff;
+      --hex: #111111;
+      --text: #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family:'Bricolage Grotesque', Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .page {
+  width: 100%;
+  max-width: 720px;
+  padding: 30px 24px 36px;
+  text-align: center;
+}
+
+    h1 {
+      color: var(--turquoise);
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 800;
+      margin-bottom: 120px;
+      letter-spacing: 0.5px;
+    }
+
+   .hexagon-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 6px;
+  margin-bottom: 22px;
+}
+
+    .hexagon {
+      position: relative;
+      width: 280px;
+      height: 162px;
+      background: var(--hex);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    .hexagon:hover {
+      transform: scale(1.02);
+    }
+
+    .hexagon::before,
+    .hexagon::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 0;
+      border-left: 140px solid transparent;
+      border-right: 140px solid transparent;
+    }
+
+    .hexagon::before {
+      bottom: 100%;
+      border-bottom: 81px solid var(--hex);
+    }
+
+    .hexagon::after {
+      top: 100%;
+      border-top: 81px solid var(--hex);
+    }
+
+    .number {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .rolling {
+      animation: rollUp 0.08s linear infinite;
+    }
+
+    @keyframes rollUp {
+      0% { transform: translateY(12px); opacity: 0.35; }
+      50% { transform: translateY(-10px); opacity: 1; }
+      100% { transform: translateY(12px); opacity: 0.35; }
+    }
+
+    .hint {
+      margin-top: 100px;
+      font-size: 18px;
+      color: #666;
+    }
+
+    .back {
+      display: inline-block;
+      margin-top: 28px;
+      color: #444;
+      text-decoration: none;
+      font-size: 16px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .back:hover {
+      border-bottom-color: #444;
+    }
+
+    @media (max-width: 480px) {
+      .page {
+        padding-top: 30px;
+      }
+
+      .hexagon {
+        width: 220px;
+        height: 127px;
+      }
+
+      .hexagon::before,
+      .hexagon::after {
+        border-left-width: 110px;
+        border-right-width: 110px;
+      }
+
+      .hexagon::before {
+        border-bottom-width: 64px;
+      }
+
+      .hexagon::after {
+        border-top-width: 64px;
+      }
+
+      .number {
+        font-size: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>WĘDROWIEC Z PAMIĘCIĄ</h1>
+
+    <div class="hexagon-wrap">
+      <div class="hexagon" id="hexagon">
+        <div class="number" id="number">?</div>
+      </div>
+    </div>
+
+    <div class="hint">Kliknij w sześciokąt, aby wylosować liczbę.</div>
+
+    <a class="back" href="index.html">← Wróć do strony głównej</a>
+  </main>
+
+  <script>
+    const hexagon = document.getElementById('hexagon');
+    const number = document.getElementById('number');
+
+    let rolling = false;
+
+    function randomNumber() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    hexagon.addEventListener('click', () => {
+      if (rolling) return;
+      rolling = true;
+
+      let t = 0;
+      number.classList.add('rolling');
+
+      const interval = setInterval(() => {
+        number.textContent = randomNumber();
+        t++;
+      }, 80);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        number.classList.remove('rolling');
+        const finalNumber = randomNumber();
+        number.textContent = finalNumber;
+        rolling = false;
+      }, 1200);
+    });
+  </script>
+</body>
+</html>
